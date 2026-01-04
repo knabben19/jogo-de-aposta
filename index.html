@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Voo do Gavião - Slot Game</title>
+    <style>
+        :root {
+            --primary: #FFD700; /* Dourado */
+            --secondary: #000000; /* Preto */
+            --accent: #32CD32; /* Verde Neon */
+            --text: #ffffff;
+            --bg: #121212;
+            --slot-bg: #1e1e1e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at center, #2a2a2a 0%, #000 100%);
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .balance-board {
+            background: linear-gradient(45deg, #000, #333);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .balance-amount {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        /* O Grid do Slot (3x3) */
+        .slot-machine {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background-color: var(--slot-bg);
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
+        .slot {
+            height: 90px;
+            background-color: #2a2a2a;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            box-shadow: inset 0 0 10px #000;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animação de Giro (Blur) */
+        .spinning {
+            animation: blurText 0.1s infinite;
+            color: transparent;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+
+        @keyframes blurText {
+            0% { filter: blur(0px); transform: translateY(0); }
+            50% { filter: blur(2px); transform: translateY(-5px); }
+            100% { filter: blur(0px); transform: translateY(5px); }
+        }
+
+        /* Efeito de vitória */
+        .win-slot {
+            background-color: rgba(255, 215, 0, 0.3);
+            border: 2px solid var(--primary);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bet-control {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 50px;
+        }
+
+        button.control-btn {
+            background: #444;
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button.spin-btn {
+            background: linear-gradient(180deg, var(--primary) 0%, #B8860B 100%);
+            border: none;
+            width: 100%;
+            padding: 15px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #000;
+            cursor: pointer;
+            transition: transform 0.1s;
+            text-transform: uppercase;
+            box-shadow: 0 5px 0 #8B6508;
+        }
+
+        button.spin-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #8B6508;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #message-area {
+            height: 20px;
+            margin-top: 10px;
+            color: var(--primary);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: #222;
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid var(--primary);
+            text-align: center;
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>GAVIÃO <span style="font-size:0.5em">BET</span></h1>
+    
+    <div class="balance-board">
+        <span>SALDO:</span>
+        <span class="balance-amount" id="balance">R$ 100.00</span>
+    </div>
+
+    <div class="slot-machine" id="grid">
+        <div class="slot" id="s0">🦅</div>
+        <div class="slot" id="s1">🦅</div>
+        <div class="slot" id="s2">🦅</div>
+        <div class="slot" id="s3">🦅</div>
+        <div class="slot" id="s4">🦅</div>
+        <div class="slot" id="s5">🦅</div>
+        <div class="slot" id="s6">🦅</div>
+        <div class="slot" id="s7">🦅</div>
+        <div class="slot" id="s8">🦅</div>
+    </div>
+
+    <div class="controls">
+        <div class="bet-control">
+            <span>Aposta:</span>
+            <button class="control-btn" onclick="adjustBet(-5)">-</button>
+            <span id="bet-amount">R$ 5.00</span>
+            <button class="control-btn" onclick="adjustBet(5)">+</button>
+        </div>
+
+        <button class="spin-btn" id="spinBtn" onclick="spin()">GIRAR</button>
+        <div id="message-area">Boa sorte!</div>
+    </div>
+</div>
+
+<div class="modal" id="winModal">
+    <div class="modal-content">
+        <h2 style="color: var(--primary); margin-bottom: 10px;">GAVIÃO SOLTOU A CARTA!</h2>
+        <p style="font-size: 3rem;">🦅</p>
+        <p style="font-size: 1.5rem; margin: 10px 0;" id="winAmountDisplay">GANHOU R$ 50.00</p>
+        <button class="spin-btn" style="padding: 10px 30px;" onclick="closeModal()">COLETAR</button>
+    </div>
+</div>
+
+<script>
+    // Configurações Iniciais
+    let balance = 100.00;
+    let currentBet = 5.00;
+    let isSpinning = false;
+
+    // Símbolos e Pesos (Probabilidades)
+    // 🦅 = Gavião (Wild/Jackpot) - Mais raro
+    // 💎 = Diamante 
+    // 💰 = Saco de Dinheiro
+    // 🍊 = Laranja
+    // 🍒 = Cereja
+    // 🅰️ = Letra A
+    const symbols = [
+        { icon: '🦅', value: 20, weight: 5 },  // Gavião (Paga 20x)
+        { icon: '💎', value: 10, weight: 10 }, // Diamante (Paga 10x)
+        { icon: '💰', value: 5, weight: 15 },  // Dinheiro (Paga 5x)
+        { icon: '🍊', value: 3, weight: 25 },  // Laranja (Paga 3x)
+        { icon: '🍒', value: 2, weight: 25 },  // Cereja (Paga 2x)
+        { icon: '🅰️', value: 1, weight: 20 }   // Letra (Paga 1x)
+    ];
+
+    // Gerador de Pool de Símbolos baseado no peso (RNG ponderado)
+    let symbolPool = [];
+    symbols.forEach(s => {
+        for(let i=0; i < s.weight; i++) {
+            symbolPool.push(s.icon);
+        }
+    });
+
+    // Elementos DOM
+    const balanceEl = document.getElementById('balance');
+    const betEl = document.getElementById('bet-amount');
+    const msgEl = document.getElementById('message-area');
+    const spinBtn = document.getElementById('spinBtn');
+    const slots = Array.from(document.querySelectorAll('.slot'));
+    const modal = document.getElementById('winModal');
+    const winDisplay = document.getElementById('winAmountDisplay');
+
+    function updateDisplay() {
+        balanceEl.innerText = `R$ ${balance.toFixed(2)}`;
+        betEl.innerText = `R$ ${currentBet.toFixed(2)}`;
+    }
+
+    function adjustBet(amount) {
+        if(isSpinning) return;
+        if (currentBet + amount >= 5 && currentBet + amount <= 100) {
+            currentBet += amount;
+            updateDisplay();
+        }
+    }
+
+    function getRandomSymbol() {
+        const randomIndex = Math.floor(Math.random() * symbolPool.length);
+        return symbolPool[randomIndex];
+    }
+
+    function spin() {
+        if (isSpinning) return;
+        if (balance < currentBet) {
+            msgEl.innerText = "Saldo insuficiente!";
+            msgEl.style.color = "red";
+            return;
+        }
+
+        // Deduz a aposta
+        balance -= currentBet;
+        updateDisplay();
+        
+        isSpinning = true;
+        spinBtn.disabled = true;
+        msgEl.innerText = "Girando...";
+        msgEl.style.color = "var(--primary)";
+
+        // Limpa classes de vitória anterior
+        slots.forEach(slot => slot.classList.remove('win-slot'));
+
+        // Adiciona efeito visual de giro
+        slots.forEach(slot => {
+            slot.classList.add('spinning');
+            slot.innerText = getRandomSymbol(); // Muda símbolos rapidamente
+        });
+
+        // Simula o tempo de giro e parada (delay de 1.5s)
+        setTimeout(() => {
+            stopSpin();
+        }, 1500);
+    }
+
+    function stopSpin() {
+        // Gera o resultado final
+        const results = slots.map(() => getRandomSymbol());
+
+        slots.forEach((slot, index) => {
+            slot.classList.remove('spinning');
+            slot.innerText = results[index];
+        });
+
+        checkWin(results);
+        
+        isSpinning = false;
+        spinBtn.disabled = false;
+    }
+
+    function checkWin(grid) {
+        let totalWin = 0;
+        let winningLines = [];
+
+        // Definição das linhas de pagamento (3 Horizontais, 3 Verticais, 2 Diagonais)
+        const lines = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Horizontais
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Verticais
+            [0, 4, 8], [2, 4, 6]             // Diagonais
+        ];
+
+        lines.forEach(line => {
+            const s1 = grid[line[0]];
+            const s2 = grid[line[1]];
+            const s3 = grid[line[2]];
+
+            if (s1 === s2 && s2 === s3) {
+                // Encontramos uma linha vencedora
+                winningLines.push(line);
+                
+                // Buscar valor do símbolo
+                const symbolData = symbols.find(s => s.icon === s1);
+                totalWin += currentBet * symbolData.value;
+            }
+        });
+
+        if (totalWin > 0) {
+            balance += totalWin;
+            msgEl.innerText = `GANHOU R$ ${totalWin.toFixed(2)}!`;
+            
+            // Highlight nos slots vencedores
+            winningLines.forEach(line => {
+                line.forEach(index => {
+                    document.getElementById(`s${index}`).classList.add('win-slot');
+                });
+            });
+
+            // Se for um ganho grande (> 10x a aposta), mostra modal
+            if(totalWin >= currentBet * 10) {
+                showBigWin(totalWin);
+            }
+        } else {
+            msgEl.innerText = "Tente novamente!";
+        }
+        
+        updateDisplay();
+    }
+
+    function showBigWin(amount) {
+        winDisplay.innerText = `GANHOU R$ ${amount.toFixed(2)}`;
+        modal.style.display = 'flex';
+        // Confetti simples ou som poderia ser adicionado aqui
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    // Inicializa display
+    updateDisplay();
+
+</script>
+</body>
+</html>
